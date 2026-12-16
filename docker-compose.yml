@@ -1,0 +1,28 @@
+services:
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: assassinscreed_database
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD:-rootpassword}
+    ports:
+      - "${APP_PORT:-8095}:80"
+  db:
+    image: mariadb:11
+    environment:
+      MYSQL_DATABASE: assassinscreed_database
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-rootpassword}
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./assassinscreed_database.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" || mariadb-admin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  dbdata:
